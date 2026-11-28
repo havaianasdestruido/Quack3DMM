@@ -78,6 +78,12 @@ private:
     ToolManager() = default;
 
     vector<shared_ptr<ITool>> tools_;
+    // id -> tool index so get_tool/tool_for_hotkey/palette_tools are O(log N) per
+    // lookup instead of an O(N) scan. Transparent comparator keeps string_view
+    // and const char* lookups allocation-free (same idiom as the hook/event
+    // maps). Kept in sync with tools_ at register and unregister; tools_ remains
+    // the source of truth for iteration order.
+    map<string, shared_ptr<ITool>, std::less<>> tools_by_id_;
     shared_ptr<ITool> current_tool_;
     map<string, int, std::less<>> hotkey_map_;
     map<int, string> reverse_hotkey_;

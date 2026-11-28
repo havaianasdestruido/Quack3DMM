@@ -138,3 +138,7 @@ add_test(NAME test_texture_bake_all COMMAND test_texture_bake_all)
 add_executable(test_hook_points TESTS/test_hook_points.cpp)
 target_link_libraries(test_hook_points PRIVATE event)
 add_test(NAME test_hook_points COMMAND test_hook_points)
+
+add_executable(test_tool_manager TESTS/test_tool_manager.cpp)
+target_link_libraries(test_tool_manager PRIVATE tools)
+add_test(NAME test_tool_manager COMMAND test_tool_manager)
