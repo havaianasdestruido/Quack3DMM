@@ -68,13 +68,21 @@ static void resizeNearest(const Image& src, Image& dst)
 {
     const int stride = 4;
     dst.pixels.resize(static_cast<size_t>(dst.width * dst.height * stride));
+    // The source column for a destination column does not depend on the row, so
+    // precompute it once instead of redoing the float division for every pixel.
+    vector<int> colX(static_cast<size_t>(dst.width));
+    for (int x = 0; x < dst.width; ++x) {
+        int sx = static_cast<int>((static_cast<float>(x) / dst.width) * src.width);
+        if (sx >= src.width) sx = src.width - 1;
+        colX[static_cast<size_t>(x)] = sx;
+    }
     for (int y = 0; y < dst.height; ++y) {
         int sy = static_cast<int>((static_cast<float>(y) / dst.height) * src.height);
         if (sy >= src.height) sy = src.height - 1;
+        const byte* srow = &src.pixels[static_cast<size_t>(sy) * static_cast<size_t>(src.width) * stride];
         for (int x = 0; x < dst.width; ++x) {
-            int sx = static_cast<int>((static_cast<float>(x) / dst.width) * src.width);
-            if (sx >= src.width) sx = src.width - 1;
-            const byte* sp = &src.pixels[(sy * src.width + sx) * stride];
+            int sx = colX[static_cast<size_t>(x)];
+            const byte* sp = srow + sx * stride;
             byte* dp = &dst.pixels[(y * dst.width + x) * stride];
             dp[0] = sp[0];
             dp[1] = sp[1];
@@ -88,6 +96,22 @@ static void resizeLinear(const Image& src, Image& dst)
 {
     const int stride = 4;
     dst.pixels.resize(static_cast<size_t>(dst.width * dst.height * stride));
+    // Horizontal sample geometry is identical on every row: compute it once
+    // (was: a float divide + floor + 2 clamps per channel per pixel).
+    vector<int> x0s(static_cast<size_t>(dst.width));
+    vector<int> x1s(static_cast<size_t>(dst.width));
+    vector<float> fxs(static_cast<size_t>(dst.width));
+    for (int x = 0; x < dst.width; ++x) {
+        float u = (static_cast<float>(x) + 0.5f) * src.width / dst.width - 0.5f;
+        int x0 = static_cast<int>(std::floor(u));
+        int x1 = x0 + 1;
+        float fx = u - x0;
+        if (x0 < 0) { x0 = 0; }
+        if (x1 >= src.width) { x1 = src.width - 1; }
+        x0s[static_cast<size_t>(x)] = x0;
+        x1s[static_cast<size_t>(x)] = x1;
+        fxs[static_cast<size_t>(x)] = fx;
+    }
     for (int y = 0; y < dst.height; ++y) {
         float v = (static_cast<float>(y) + 0.5f) * src.height / dst.height - 0.5f;
         int y0 = static_cast<int>(std::floor(v));
@@ -95,18 +119,19 @@ static void resizeLinear(const Image& src, Image& dst)
         float fy = v - y0;
         if (y0 < 0) { y0 = 0; }
         if (y1 >= src.height) { y1 = src.height - 1; }
+        const byte* row0 = &src.pixels[static_cast<size_t>(y0) * static_cast<size_t>(src.width) * stride];
+        const byte* row1 = &src.pixels[static_cast<size_t>(y1) * static_cast<size_t>(src.width) * stride];
+        byte* drow = &dst.pixels[static_cast<size_t>(y) * static_cast<size_t>(dst.width) * stride];
         for (int x = 0; x < dst.width; ++x) {
-            float u = (static_cast<float>(x) + 0.5f) * src.width / dst.width - 0.5f;
-            int x0 = static_cast<int>(std::floor(u));
-            int x1 = x0 + 1;
-            float fx = u - x0;
-            if (x0 < 0) { x0 = 0; }
-            if (x1 >= src.width) { x1 = src.width - 1; }
-            const byte* p00 = &src.pixels[(y0 * src.width + x0) * stride];
-            const byte* p10 = &src.pixels[(y0 * src.width + x1) * stride];
-            const byte* p01 = &src.pixels[(y1 * src.width + x0) * stride];
-            const byte* p11 = &src.pixels[(y1 * src.width + x1) * stride];
-            byte* dp = &dst.pixels[(y * dst.width + x) * stride];
+            const size_t xi = static_cast<size_t>(x);
+            const int x0 = x0s[xi];
+            const int x1 = x1s[xi];
+            const float fx = fxs[xi];
+            const byte* p00 = row0 + x0 * stride;
+            const byte* p10 = row0 + x1 * stride;
+            const byte* p01 = row1 + x0 * stride;
+            const byte* p11 = row1 + x1 * stride;
+            byte* dp = drow + xi * stride;
             for (int c = 0; c < 4; ++c) {
                 float c00 = p00[c];
                 float c10 = p10[c];
@@ -186,8 +211,17 @@ vector<Image> Image::generate_mipmaps() const
     while (current.width > 1 || current.height > 1) {
         int nw = std::max(1, current.width / 2);
         int nh = std::max(1, current.height / 2);
-        Image next = current;
-        next.resize(nw, nh, Filter::Linear);
+        // Downscale straight into a fresh image. The old code copied the entire
+        // parent level (`Image next = current;`) and then let resize() overwrite
+        // it, so every level ran a full-size memcpy for nothing.
+        Image next;
+        next.width = nw;
+        next.height = nh;
+        next.channels = 4;
+        next.bit_depth = current.bit_depth;
+        next.is_srgb = current.is_srgb;
+        next.source_path = current.source_path;
+        resizeLinear(current, next);
         mips.push_back(next);
         current = next;
     }

@@ -16,12 +16,11 @@ void ToolManager::register_tool(shared_ptr<ITool> tool)
 {
     if (!tool)
         return;
-    for (auto& t : tools_)
-    {
-        if (t->id() == tool->id())
-            return;
-    }
+    std::string_view id = tool->id();
+    if (tools_by_id_.find(id) != tools_by_id_.end())
+        return;
     tools_.push_back(tool);
+    tools_by_id_.emplace(string(id), tool);
 }
 
 void ToolManager::unregister_tool(const char* tool_id_cstr)
@@ -36,7 +35,13 @@ void ToolManager::unregister_tool(const char* tool_id_cstr)
     std::string_view tool_id(tool_id_cstr);
     auto it = std::find_if(tools_.begin(), tools_.end(), [&](const shared_ptr<ITool>& t) { return t->id() == tool_id; });
     if (it != tools_.end())
+    {
+        // heterogeneous erase() needs C++23; erase by iterator instead
+        auto index_it = tools_by_id_.find(tool_id);
+        if (index_it != tools_by_id_.end())
+            tools_by_id_.erase(index_it);
         tools_.erase(it);
+    }
 }
 
 void ToolManager::unregister_all_for_mod(const char*)
@@ -48,17 +53,13 @@ shared_ptr<ITool> ToolManager::get_tool(const char* id_cstr) const
     if (!id_cstr)
         return nullptr;
 
-    // PERFORMANCE OPTIMIZATION:
-    // We hoist strlen() out of the loop by wrapping the const char* in a string_view once.
-    // ITool::id() returns a string_view, so this changes the loop body from an O(N) c-string scan
-    // per tool to an O(1) length check followed by a memcmp.
+    // O(1) hash lookup into the id index (was an O(N) scan with a string_view
+    // compare per registered tool).
     std::string_view id(id_cstr);
-    for (auto& t : tools_)
-    {
-        if (t->id() == id)
-            return t;
-    }
-    return nullptr;
+    auto it = tools_by_id_.find(id);
+    if (it == tools_by_id_.end())
+        return nullptr;
+    return it->second;
 }
 
 void ToolManager::activate(const char* tool_id)
@@ -141,13 +142,11 @@ shared_ptr<ITool> ToolManager::tool_for_hotkey(int vk, int) const
     auto it = reverse_hotkey_.find(vk);
     if (it == reverse_hotkey_.end())
         return nullptr;
-    string id = it->second;
-    for (auto& t : tools_)
-    {
-        if (t->id() == id)
-            return t;
-    }
-    return nullptr;
+    // Hotkey press path: index lookup instead of scanning every tool.
+    auto found = tools_by_id_.find(it->second);
+    if (found == tools_by_id_.end())
+        return nullptr;
+    return found->second;
 }
 
 void ToolManager::set_hotkey_conflict_handler(function<void(const char*, int, const char*)> handler)
@@ -157,14 +156,14 @@ void ToolManager::set_hotkey_conflict_handler(function<void(const char*, int, co
 
 vector<shared_ptr<ITool>> ToolManager::palette_tools() const
 {
+    // One index lookup per palette entry instead of a full tool scan per entry.
     vector<shared_ptr<ITool>> out;
+    out.reserve(palette_.size());
     for (auto& id : palette_)
     {
-        for (auto& t : tools_)
-        {
-            if (t->id() == id)
-                out.push_back(t);
-        }
+        auto it = tools_by_id_.find(id);
+        if (it != tools_by_id_.end())
+            out.push_back(it->second);
     }
     return out;
 }

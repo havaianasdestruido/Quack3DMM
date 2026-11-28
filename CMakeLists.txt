@@ -126,3 +126,27 @@ add_test(NAME test_sandbox COMMAND test_sandbox)
 add_executable(test_ui TESTS/test_ui.cpp)
 target_link_libraries(test_ui PRIVATE q3d_ui)
 add_test(NAME test_ui COMMAND test_ui)
+
+add_executable(test_image_resize TESTS/test_image_resize.cpp)
+target_link_libraries(test_image_resize PRIVATE import)
+add_test(NAME test_image_resize COMMAND test_image_resize)
+
+add_executable(test_texture_bake_all TESTS/test_texture_bake_all.cpp)
+target_link_libraries(test_texture_bake_all PRIVATE import)
+add_test(NAME test_texture_bake_all COMMAND test_texture_bake_all)
+
+add_executable(test_hook_points TESTS/test_hook_points.cpp)
+target_link_libraries(test_hook_points PRIVATE event)
+add_test(NAME test_hook_points COMMAND test_hook_points)
+
+add_executable(test_tool_manager TESTS/test_tool_manager.cpp)
+target_link_libraries(test_tool_manager PRIVATE tools)
+add_test(NAME test_tool_manager COMMAND test_tool_manager)
+
+add_executable(test_normal_map TESTS/test_normal_map.cpp)
+target_link_libraries(test_normal_map PRIVATE import)
+add_test(NAME test_normal_map COMMAND test_normal_map)
+
+add_executable(test_image_to_indexed TESTS/test_image_to_indexed.cpp)
+target_link_libraries(test_image_to_indexed PRIVATE import)
+add_test(NAME test_image_to_indexed COMMAND test_image_to_indexed)
