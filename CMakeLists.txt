@@ -142,3 +142,7 @@ add_test(NAME test_hook_points COMMAND test_hook_points)
 add_executable(test_tool_manager TESTS/test_tool_manager.cpp)
 target_link_libraries(test_tool_manager PRIVATE tools)
 add_test(NAME test_tool_manager COMMAND test_tool_manager)
+
+add_executable(test_normal_map TESTS/test_normal_map.cpp)
+target_link_libraries(test_normal_map PRIVATE import)
+add_test(NAME test_normal_map COMMAND test_normal_map)
