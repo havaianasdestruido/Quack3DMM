@@ -134,3 +134,7 @@ add_test(NAME test_image_resize COMMAND test_image_resize)
 add_executable(test_texture_bake_all TESTS/test_texture_bake_all.cpp)
 target_link_libraries(test_texture_bake_all PRIVATE import)
 add_test(NAME test_texture_bake_all COMMAND test_texture_bake_all)
+
+add_executable(test_hook_points TESTS/test_hook_points.cpp)
+target_link_libraries(test_hook_points PRIVATE event)
+add_test(NAME test_hook_points COMMAND test_hook_points)

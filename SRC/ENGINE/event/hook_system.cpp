@@ -1,6 +1,8 @@
 #include "hook_system.h"
 
 #include <algorithm>
+#include <set>
+#include <utility>
 
 namespace q3d {
 namespace event {
@@ -58,23 +60,30 @@ void HookSystem::unregister_mod_hooks(const char *mod_id) {
 
 std::vector<HookSystem::HookPoint> HookSystem::list_hook_points() const {
     std::vector<HookPoint> out;
+    // Dedupe through a set instead of scanning `out` for every candidate name.
+    // With every hook point registered in both the before- and after-tables the
+    // old std::none_of scan made this O(N^2) (and O(N^2) in string compares).
+    // Iteration order is unchanged: before_hooks_ first, then the after and
+    // replace names not already emitted, all in std::map key order.
+    std::set<std::string, std::less<>> seen;
     for (const auto &kv : before_hooks_) {
         HookPoint hp;
         hp.name = kv.first;
-        out.push_back(hp);
+        seen.insert(hp.name);
+        out.push_back(std::move(hp));
     }
     for (const auto &kv : after_hooks_) {
-        if (std::none_of(out.begin(), out.end(), [&](const HookPoint &hp) { return hp.name == kv.first; })) {
+        if (seen.insert(kv.first).second) {
             HookPoint hp;
             hp.name = kv.first;
-            out.push_back(hp);
+            out.push_back(std::move(hp));
         }
     }
     for (const auto &kv : replace_hooks_) {
-        if (std::none_of(out.begin(), out.end(), [&](const HookPoint &hp) { return hp.name == kv.first; })) {
+        if (seen.insert(kv.first).second) {
             HookPoint hp;
             hp.name = kv.first;
-            out.push_back(hp);
+            out.push_back(std::move(hp));
         }
     }
     return out;
