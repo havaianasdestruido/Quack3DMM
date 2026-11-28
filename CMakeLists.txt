@@ -146,3 +146,7 @@ add_test(NAME test_tool_manager COMMAND test_tool_manager)
 add_executable(test_normal_map TESTS/test_normal_map.cpp)
 target_link_libraries(test_normal_map PRIVATE import)
 add_test(NAME test_normal_map COMMAND test_normal_map)
+
+add_executable(test_image_to_indexed TESTS/test_image_to_indexed.cpp)
+target_link_libraries(test_image_to_indexed PRIVATE import)
+add_test(NAME test_image_to_indexed COMMAND test_image_to_indexed)
