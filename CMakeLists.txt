@@ -130,3 +130,7 @@ add_test(NAME test_ui COMMAND test_ui)
 add_executable(test_image_resize TESTS/test_image_resize.cpp)
 target_link_libraries(test_image_resize PRIVATE import)
 add_test(NAME test_image_resize COMMAND test_image_resize)
+
+add_executable(test_texture_bake_all TESTS/test_texture_bake_all.cpp)
+target_link_libraries(test_texture_bake_all PRIVATE import)
+add_test(NAME test_texture_bake_all COMMAND test_texture_bake_all)

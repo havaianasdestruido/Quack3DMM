@@ -97,14 +97,17 @@ TextureBaker::PBRMaps TextureBaker::bake_all(const Mesh& mesh, const Material& m
 {
     (void)mat;
     PBRMaps out;
-    out.albedo = bake_ao(mesh, size, 1);
-    out.normal = bake_ao(mesh, size, 1);
-    out.roughness = bake_ao(mesh, size, 1);
-    out.metallic = bake_ao(mesh, size, 1);
-    out.ao = bake_ao(mesh, size, 1);
+    // Every AO-derived channel is the same deterministic bake for the same
+    // (mesh, size): run it once and copy, instead of 7 identical full-size bakes.
+    Image ao = bake_ao(mesh, size, 1);
+    out.albedo = ao;
+    out.normal = ao;
+    out.roughness = ao;
+    out.metallic = ao;
+    out.ao = ao;
     out.height = bake_curvature(mesh, size);
-    out.opacity = bake_ao(mesh, size, 1);
-    out.emissive = bake_ao(mesh, size, 1);
+    out.opacity = ao;
+    out.emissive = ao;
     return out;
 }
 
