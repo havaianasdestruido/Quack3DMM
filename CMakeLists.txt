@@ -126,3 +126,7 @@ add_test(NAME test_sandbox COMMAND test_sandbox)
 add_executable(test_ui TESTS/test_ui.cpp)
 target_link_libraries(test_ui PRIVATE q3d_ui)
 add_test(NAME test_ui COMMAND test_ui)
+
+add_executable(test_image_resize TESTS/test_image_resize.cpp)
+target_link_libraries(test_image_resize PRIVATE import)
+add_test(NAME test_image_resize COMMAND test_image_resize)
